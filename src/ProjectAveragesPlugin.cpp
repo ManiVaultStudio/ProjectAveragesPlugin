@@ -1,4 +1,5 @@
 #include "ProjectAveragesPlugin.h"
+#include "StreamedPointData.h"
 
 #include <event/Event.h>
 #include <util/Serialization.h>
@@ -212,7 +213,7 @@ void ProjectAveragesPlugin::mapAveragesToScalars()
     _mappedScalars.resize(_positionDataset->getNumPoints(), 0.0f);
 
     std::vector<float> averagesForSelectedDimension;
-    averageDataset->extractDataForDimension(averagesForSelectedDimension, averageDatasetSelectedDimension);
+    plugin_point_streaming::copyColumn(averageDataset, averagesForSelectedDimension, averageDatasetSelectedDimension);
     //qDebug() << "test dim " << averageDataset->getDimensionNames()[averageDatasetSelectedDimension];
 
     const int numPoints = _positionDataset->getNumPoints();

@@ -37,6 +37,7 @@ find_package(ManiVault COMPONENTS Core PointData ClusterData CONFIG QUIET)
 set(PLUGIN_SOURCES
     src/ProjectAveragesPlugin.h
     src/ProjectAveragesPlugin.cpp
+	src/StreamedPointData.h
     src/SettingsAction.h
     src/SettingsAction.cpp
     PluginInfo.json
