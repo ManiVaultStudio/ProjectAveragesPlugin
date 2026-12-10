@@ -1,4 +1,5 @@
 #include "SettingsAction.h"
+#include "QtTooltipKit.h"
 
 using namespace mv;
 
@@ -32,13 +33,25 @@ SettingsAction::SettingsAction(QObject* parent) :
     _positionClusterDatasetPickerAction.setFilterFunction([this](mv::Dataset<DatasetImpl> dataset) -> bool {
         return dataset->getDataType() == ClusterType;
         });
-    _averageDatasetPickerAction.setToolTip("Select the dataset for averages points");
-	_averagesClusterDatasetPickerAction.setToolTip("Select the dataset for averages clusters");
-	_positionClusterDatasetPickerAction.setToolTip("Select the dataset for position clusters");
-	_autoUpdateAction.setToolTip("Enable or disable auto update of the averages points and clusters");
-	_updateTriggerAction.setToolTip("Trigger an update of the averages points and clusters manually");
-	_averagesPointDatasetDimensionsPickerAction.setToolTip("Select the dimensions for the averages point dataset");
-    _exportToCSVAction.setToolTip("Export the mapped values to csv");
+    _averageDatasetPickerAction.setIconByName("database");
+    qttooltipkit::set(_averageDatasetPickerAction, tr("Averages point dataset"),
+        tr("Select the point dataset containing the calculated averages."));
+	_averagesClusterDatasetPickerAction.setIconByName("layer-group");
+    qttooltipkit::set(_averagesClusterDatasetPickerAction, tr("Averages clusters"),
+        tr("Choose the cluster dataset that identifies each average."));
+	_positionClusterDatasetPickerAction.setIconByName("layer-group");
+    qttooltipkit::set(_positionClusterDatasetPickerAction, tr("Position clusters"),
+        tr("Choose the clusters used to position or align the displayed averages."));
+	qttooltipkit::set(_autoUpdateAction, tr("Automatic update"),
+        tr("Recalculate the averages when the selected source data changes."));
+	_updateTriggerAction.setIconByName("sync-alt");
+    qttooltipkit::set(_updateTriggerAction, tr("Update averages"),
+        tr("Recalculate the averages and refresh the linked chart datasets now."));
+	qttooltipkit::set(_averagesPointDatasetDimensionsPickerAction, tr("Average dimensions"),
+        tr("Select which numeric dimensions are included in the averages."));
+    _exportToCSVAction.setIconByName("file-csv");
+    qttooltipkit::set(_exportToCSVAction, tr("Export CSV"),
+        tr("Save the mapped average values and labels to a CSV file."));
 
     addAction(&_averageDatasetPickerAction);
 	addAction(&_averagesClusterDatasetPickerAction);

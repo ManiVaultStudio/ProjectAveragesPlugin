@@ -2,7 +2,6 @@
 
 #include <event/Event.h>
 #include <util/Serialization.h>
-#include <PointData/InfoAction.h>
 #include <PointData/DimensionsPickerAction.h>
 
 #include <QtCore>
@@ -117,9 +116,6 @@ void ProjectAveragesPlugin::init()
 
     getOutputDataset()->addAction(_settingsAction);
 
-    // Automatically focus on the settings action
-    getOutputDataset<Points>()->_infoAction->collapse();
-    
 }
 
 bool ProjectAveragesPlugin::checkValidity()
@@ -437,7 +433,7 @@ QVariantMap ProjectAveragesPlugin::toVariantMap() const
 
 ProjectAveragesPluginFactory::ProjectAveragesPluginFactory()
 {
-    
+    setIconByName("chart-line");
 }
 
 AnalysisPlugin* ProjectAveragesPluginFactory::produce()
