@@ -10,9 +10,39 @@
 #include <QFileDialog>
 #include <QMessageBox>
 
+#include <cstdint>
+
 Q_PLUGIN_METADATA(IID "studio.manivault.ProjectAveragesPlugin")
 using namespace mv;
 using namespace mv::plugin;
+
+namespace
+{
+template<typename Task>
+class TaskCompletionGuard
+{
+public:
+    explicit TaskCompletionGuard(Task& task) : _task(task) {}
+    ~TaskCompletionGuard()
+    {
+        if (_active) {
+            _task.setProgress(1.0f);
+            _task.setFinished();
+        }
+    }
+
+    void finish()
+    {
+        _task.setProgress(1.0f);
+        _task.setFinished();
+        _active = false;
+    }
+
+private:
+    Task& _task;
+    bool _active = true;
+};
+}
 
 
 
@@ -174,11 +204,9 @@ void ProjectAveragesPlugin::mapAveragesToScalars()
 
 
     datasetTask.setRunning();
-
-
     datasetTask.setProgress(0.0f);
-
-
+    datasetTask.setProgressDescription("Indexing average clusters");
+    TaskCompletionGuard taskCompletion(datasetTask);
 
     // store the labels of average dataset in  a vector
     _labelsInAverages.resize(averageDataset->getNumPoints());
@@ -189,14 +217,17 @@ void ProjectAveragesPlugin::mapAveragesToScalars()
     {
         const auto& cluster = labelClustersInAverages[i];
         const auto ptIndices = cluster.getIndices();
-        for (int ptIndex : ptIndices)
+        for (const std::uint32_t ptIndex : ptIndices)
         {
-            if (ptIndex >= 0 && ptIndex < static_cast<int>(_labelsInAverages.size())) {
+            if (ptIndex < _labelsInAverages.size()) {
                 _labelsInAverages[ptIndex] = cluster.getName();
             }
             else {
 
                 qCritical() << "ptIndex out of bounds:" << ptIndex << "for cluster" << cluster.getName() << "Check cluster data set and try again";
+                datasetTask.setProgressDescription("Invalid point index in average cluster data");
+                datasetTask.setProgress(1.0f);
+                taskCompletion.finish();
                 return;
             }
         }
@@ -204,40 +235,44 @@ void ProjectAveragesPlugin::mapAveragesToScalars()
     _mappedScalars.resize(_positionDataset->getNumPoints(), 0.0f);
 
     std::vector<float> averagesForSelectedDimension;
-    plugin_point_streaming::copyColumn(averageDataset, averagesForSelectedDimension, averageDatasetSelectedDimension);
+    datasetTask.setProgress(0.1f);
+    datasetTask.setProgressDescription("Streaming average values");
+    try {
+        plugin_point_streaming::copyColumn(averageDataset, averagesForSelectedDimension, averageDatasetSelectedDimension, [&datasetTask](const float fraction) {
+            datasetTask.setProgress(0.1f + 0.45f * fraction);
+        });
+    } catch (const std::exception& exception) {
+        qCritical() << "Failed to stream average point data:" << exception.what();
+        datasetTask.setProgressDescription("Failed to read the selected average dimension");
+        datasetTask.setProgress(1.0f);
+        taskCompletion.finish();
+        return;
+    }
 
-    const int numPoints = _positionDataset->getNumPoints();
-
-    // Iterate over the points in the position dataset
     const QVector<Cluster>& labelClusters = labelDataset->getClusters();
+    QHash<QString, const std::vector<std::uint32_t>*> targetIndicesByCluster;
+    targetIndicesByCluster.reserve(labelClusters.size());
+    for (const auto& cluster : labelClusters) {
+        if (!targetIndicesByCluster.contains(cluster.getName()))
+            targetIndicesByCluster.insert(cluster.getName(), &cluster.getIndices());
+    }
 
-    for (int i = 0; i < averagesForSelectedDimension.size(); ++i) {
-
-        QString clusterNameInAverage = _labelsInAverages[i];
-
-        // hard-coded to remove "cluster_" prefix in clusterName TODO: generalize this
-
-
-        bool found = false;
-
-        //search for the cluster name in labelClusters
-        for (const auto& cluster : labelClusters) {
-
-            QString clusterNameInEmbedding = cluster.getName();
-
-            if (clusterNameInAverage == clusterNameInEmbedding)
-            {
-                const auto& ptIndices = cluster.getIndices();
-                for (int j = 0; j < ptIndices.size(); ++j) {
-                    int ptIndex = ptIndices[j];
-                    if (ptIndex >= 0 && ptIndex < _mappedScalars.size()) {
-                        _mappedScalars[ptIndex] = averagesForSelectedDimension[i];
-                    }
+    datasetTask.setProgressDescription("Mapping averages to selected points");
+    for (std::size_t i = 0; i < averagesForSelectedDimension.size(); ++i) {
+        const auto targetIndices = targetIndicesByCluster.constFind(_labelsInAverages[i]);
+        if (targetIndices != targetIndicesByCluster.cend()) {
+            for (const std::uint32_t pointIndex : *targetIndices.value()) {
+                if (pointIndex >= static_cast<std::size_t>(_mappedScalars.size())) {
+                    qCritical() << "Point index" << pointIndex << "in position cluster data is out of bounds";
+                    datasetTask.setProgressDescription("Invalid point index in position cluster data");
+                    taskCompletion.finish();
+                    return;
                 }
-                found = true;
-                break;
+                _mappedScalars[pointIndex] = averagesForSelectedDimension[i];
             }
         }
+        if ((i + 1) % std::max<std::size_t>(1, averagesForSelectedDimension.size() / 100) == 0 || i + 1 == averagesForSelectedDimension.size())
+            datasetTask.setProgress(0.55f + 0.4f * static_cast<float>(i + 1) / static_cast<float>(std::max<std::size_t>(1, averagesForSelectedDimension.size())));
     }
     QString geneName = _settingsAction.getAveragesPointDatasetDimensionsPickerAction().getCurrentDimensionName();
     if (geneName.isEmpty())
@@ -252,8 +287,7 @@ void ProjectAveragesPlugin::mapAveragesToScalars()
     getOutputDataset<Points>()->setDimensionNames({ geneName });
 	events().notifyDatasetDataDimensionsChanged(getOutputDataset<Points>());
     datasetTask.setProgressDescription("Finalizing");
-    datasetTask.setProgress(100.0f);
-    datasetTask.setFinished();
+    taskCompletion.finish();
 }
 
 void ProjectAveragesPlugin::onDataEvent(mv::DatasetEvent* dataEvent)

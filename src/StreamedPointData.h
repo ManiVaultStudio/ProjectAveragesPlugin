@@ -4,9 +4,11 @@
 #include <PointData/storage/interface/PointDataAccess.h>
 #include <biovault_bfloat16/biovault_bfloat16.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <functional>
 #include <stdexcept>
 #include <vector>
 
@@ -39,7 +41,7 @@ inline float readValue(const PointDataAccessView& view, const std::uint64_t row)
 }
 
 template<typename PointDataset>
-void copyColumn(const PointDataset& points, std::vector<float>& output, const int dimension)
+void copyColumn(const PointDataset& points, std::vector<float>& output, const int dimension, const std::function<void(float)>& progress = {})
 {
     if (!points.isValid())
         throw std::invalid_argument("Cannot read an invalid point dataset");
@@ -47,13 +49,17 @@ void copyColumn(const PointDataset& points, std::vector<float>& output, const in
         throw std::out_of_range("Requested point-data dimension is outside the dataset");
 
     const auto rowCount = static_cast<std::size_t>(points->getNumPoints());
+    const auto progressInterval = std::max<std::size_t>(1, rowCount / 100);
     output.resize(rowCount);
     std::size_t outputRow = 0;
     points->visitColumns(static_cast<std::uint64_t>(dimension), 1, [&](const PointDataAccessView& view) {
         if (view.columns != 1 || outputRow > rowCount || view.rows > rowCount - outputRow)
             throw std::runtime_error("Point-data column visitor returned an invalid shape");
-        for (std::uint64_t row = 0; row < view.rows; ++row)
+        for (std::uint64_t row = 0; row < view.rows; ++row) {
             output[outputRow++] = readValue(view, row);
+            if (progress && (outputRow % progressInterval == 0 || outputRow == rowCount))
+                progress(rowCount == 0 ? 1.0f : static_cast<float>(outputRow) / static_cast<float>(rowCount));
+        }
     });
     if (outputRow != rowCount)
         throw std::runtime_error("Point-data column visitor returned an unexpected row count");
