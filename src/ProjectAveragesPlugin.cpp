@@ -10,7 +10,8 @@
 #include <QFileDialog>
 #include <QMessageBox>
 
-Q_PLUGIN_METADATA(IID "studio.manivault.ProjectAveragesPlugin")using namespace mv;
+Q_PLUGIN_METADATA(IID "studio.manivault.ProjectAveragesPlugin")
+using namespace mv;
 using namespace mv::plugin;
 
 
@@ -24,46 +25,36 @@ ProjectAveragesPlugin::ProjectAveragesPlugin(const PluginFactory* factory) :
 void ProjectAveragesPlugin::init()
 {
     // get the input dataset
-    _positionDataset = getInputDataset<Points>(); // this should be plotted as a 2D scatter plot 
+    _positionDataset = getInputDataset<Points>(); // this should be plotted as a 2D scatter plot
 
     // initialize an output dataset
     if (!outputDataInit())
     {
         setOutputDataset(Dataset<Points>(mv::data().createDerivedDataset("Mapped dataset", getInputDataset(), getInputDataset())));
     }
-    
 
-	/*auto positionDatasetChildren = _positionDataset->getChildren();
-    Datasets validChildren;
-    for (const auto& child : positionDatasetChildren)
-    {
-        if (child->getDataType() == ClusterType)
-        {
-            validChildren.append(child);
-        }
-	}
-	_settingsAction.getPositionClusterDatasetPickerAction().setDatasets(validChildren);*/
+
 
     const auto triggerUpdate = [this]() {triggerMapping(); };
     connect(&_settingsAction.getUpdateTriggerAction(), &TriggerAction::triggered, this, triggerUpdate);
 
 
     const auto updateAverageDatasetPickerAction = [this]() {
-        
+
         if (_settingsAction.getAverageDatasetPickerAction().getCurrentDataset().isValid())
         {
 			_settingsAction.getAveragesPointDatasetDimensionsPickerAction().setPointsDataset(_settingsAction.getAverageDatasetPickerAction().getCurrentDataset());
         }
         bool validity = checkValidity();
-        
-        
+
+
         if (validity)
         {
             if (_settingsAction.getAutoUpdateAction().isChecked())
             {
                 triggerMapping();
             }
-            
+
         }
 
         };
@@ -111,7 +102,7 @@ void ProjectAveragesPlugin::init()
     connect(&_settingsAction.getExportToCSVAction(), &TriggerAction::triggered, this, [this]() {
         exportMappedScalarsToCSV();
     });
-        
+
 
     bool validity=checkValidity();
 
@@ -214,7 +205,6 @@ void ProjectAveragesPlugin::mapAveragesToScalars()
 
     std::vector<float> averagesForSelectedDimension;
     plugin_point_streaming::copyColumn(averageDataset, averagesForSelectedDimension, averageDatasetSelectedDimension);
-    //qDebug() << "test dim " << averageDataset->getDimensionNames()[averageDatasetSelectedDimension];
 
     const int numPoints = _positionDataset->getNumPoints();
 
@@ -224,12 +214,9 @@ void ProjectAveragesPlugin::mapAveragesToScalars()
     for (int i = 0; i < averagesForSelectedDimension.size(); ++i) {
 
         QString clusterNameInAverage = _labelsInAverages[i];
-        //qDebug() << "clusterNameInAverage: " << clusterNameInAverage;
 
         // hard-coded to remove "cluster_" prefix in clusterName TODO: generalize this
-        /*if (clusterNameInAverage.startsWith("cluster_")) {
-            clusterNameInAverage = clusterNameInAverage.mid(8);
-        }*/
+
 
         bool found = false;
 
@@ -238,8 +225,6 @@ void ProjectAveragesPlugin::mapAveragesToScalars()
 
             QString clusterNameInEmbedding = cluster.getName();
 
-            //qDebug() << "clusterNameInEmbedding: " << clusterNameInEmbedding;
-            //qDebug() << "Comparing: " << clusterNameInAverage << " vs " << clusterNameInEmbedding;
             if (clusterNameInAverage == clusterNameInEmbedding)
             {
                 const auto& ptIndices = cluster.getIndices();
@@ -337,7 +322,6 @@ void ProjectAveragesPlugin::onDataEvent(mv::DatasetEvent* dataEvent)
 
 void ProjectAveragesPlugin::exportMappedScalarsToCSV()
 {
-    //qDebug() << "exportMappedScalarsToCSV()";
 
     if (_mappedScalars.size() == 0)
     {
@@ -346,13 +330,11 @@ void ProjectAveragesPlugin::exportMappedScalarsToCSV()
     }
 
     QString geneName = _settingsAction.getAveragesPointDatasetDimensionsPickerAction().getCurrentDimensionName();
-    //qDebug() << "Export " << geneName;
 
     // get cell labels
     QVariantList parentSampleNameList;
     if (_positionDataset.isValid() && _positionDataset->hasProperty("Sample Names"))
     {
-        //qDebug() << "PositionDataset->getGuiName() " << _positionDataset->getGuiName();
         parentSampleNameList = _positionDataset->getProperty("Sample Names").toList();
     }
 
@@ -364,14 +346,14 @@ void ProjectAveragesPlugin::exportMappedScalarsToCSV()
     // save dialog
     QString fullPath = QFileDialog::getSaveFileName(
         nullptr,
-        QObject::tr("Save Mapped Scalars as CSV"), 
-        defaultPathAndName,  
+        QObject::tr("Save Mapped Scalars as CSV"),
+        defaultPathAndName,
         QObject::tr("CSV Files (*.csv);;All Files (*)") // Filter so it saves as .csv
     );
 
     if (fullPath.isEmpty()) {
         qDebug() << "Saving canceled." << geneName;
-        return; 
+        return;
     }
 
     QFile file(fullPath);
@@ -388,7 +370,7 @@ void ProjectAveragesPlugin::exportMappedScalarsToCSV()
         {
             QString cellLabel = "Unknown"; // in case no cellLabel
 
-            // Safety check 
+            // Safety check
             if (i < parentSampleNameList.size()) {
                 cellLabel = parentSampleNameList[i].toString();
             }
@@ -429,7 +411,7 @@ QVariantMap ProjectAveragesPlugin::toVariantMap() const
 
 
 // =============================================================================
-// Plugin Factory 
+// Plugin Factory
 // =============================================================================
 
 ProjectAveragesPluginFactory::ProjectAveragesPluginFactory()
