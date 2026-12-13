@@ -1,7 +1,6 @@
 #pragma once
 
 #include <AnalysisPlugin.h>
-#include <PluginFactory.h>
 
 #include "SettingsAction.h"
 
@@ -80,7 +79,7 @@ private:
  */
 class ProjectAveragesPluginFactory : public mv::plugin::AnalysisPluginFactory
 {
-    Q_INTERFACES(mv::plugin::AnalysisPluginFactory mv::plugin::PluginFactory)
+    Q_INTERFACES(mv::plugin::AnalysisPluginFactory)
     Q_OBJECT
     Q_PLUGIN_METADATA(IID   "studio.manivault.ProjectAveragesPlugin"
                       FILE  "PluginInfo.json")
