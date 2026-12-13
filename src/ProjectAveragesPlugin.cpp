@@ -1,5 +1,5 @@
 #include "ProjectAveragesPlugin.h"
-#include "StreamedPointData.h"
+#include <ManiVaultStudio/StreamedPointData.h>
 
 #include <event/Event.h>
 #include <util/Serialization.h>
@@ -238,7 +238,7 @@ void ProjectAveragesPlugin::mapAveragesToScalars()
     datasetTask.setProgress(0.1f);
     datasetTask.setProgressDescription("Streaming average values");
     try {
-        plugin_point_streaming::copyColumn(averageDataset, averagesForSelectedDimension, averageDatasetSelectedDimension, [&datasetTask](const float fraction) {
+        mv::streamed_point_data::copyColumn(averageDataset, averagesForSelectedDimension, averageDatasetSelectedDimension, [&datasetTask](const float fraction) {
             datasetTask.setProgress(0.1f + 0.45f * fraction);
         });
     } catch (const std::exception& exception) {
