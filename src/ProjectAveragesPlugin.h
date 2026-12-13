@@ -1,6 +1,7 @@
 #pragma once
 
 #include <AnalysisPlugin.h>
+#include <PluginFactory.h>
 
 #include "SettingsAction.h"
 
