@@ -77,10 +77,10 @@ private:
 /**
  * Project averages plugin factory class
  */
-class ProjectAveragesPluginFactory : public AnalysisPluginFactory
+class ProjectAveragesPluginFactory : public mv::plugin::AnalysisPluginFactory
 {
-    Q_INTERFACES(mv::plugin::AnalysisPluginFactory mv::plugin::PluginFactory)
     Q_OBJECT
+    Q_INTERFACES(mv::plugin::AnalysisPluginFactory mv::plugin::PluginFactory)
     Q_PLUGIN_METADATA(IID   "studio.manivault.ProjectAveragesPlugin"
                       FILE  "PluginInfo.json")
 
