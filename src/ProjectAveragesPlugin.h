@@ -33,7 +33,7 @@ public:
     ProjectAveragesPlugin(const PluginFactory* factory);
 
     /** Destructor */
-    ~ProjectAveragesPlugin() override = default;
+    ~ProjectAveragesPlugin() override;
 
     /**
      * This function is called by the core after the analysis plugin has been created

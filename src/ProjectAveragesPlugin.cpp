@@ -52,6 +52,15 @@ ProjectAveragesPlugin::ProjectAveragesPlugin(const PluginFactory* factory) :
 {
 }
 
+ProjectAveragesPlugin::~ProjectAveragesPlugin()
+{
+    // The dataset can outlive its analysis when the plugin manager resets first.
+    for (auto& output : getOutputDatasets()) {
+        if (output.isValid() && output->getAnalysis() == this)
+            output->setAnalysis(nullptr);
+    }
+}
+
 void ProjectAveragesPlugin::init()
 {
     // get the input dataset
@@ -209,14 +218,14 @@ void ProjectAveragesPlugin::mapAveragesToScalars()
     TaskCompletionGuard taskCompletion(datasetTask);
 
     // store the labels of average dataset in  a vector
-    _labelsInAverages.resize(averageDataset->getNumPoints());
+    _labelsInAverages.assign(averageDataset->getNumPoints(), QString{});
 
 
     const QVector<Cluster>& labelClustersInAverages = labelDatasetForAverages->getClusters();
     for (int i = 0; i < labelClustersInAverages.size(); ++i)
     {
         const auto& cluster = labelClustersInAverages[i];
-        const auto ptIndices = cluster.getIndices();
+        const auto& ptIndices = cluster.getIndices();
         for (const std::uint32_t ptIndex : ptIndices)
         {
             if (ptIndex < _labelsInAverages.size()) {
@@ -232,7 +241,7 @@ void ProjectAveragesPlugin::mapAveragesToScalars()
             }
         }
     }
-    _mappedScalars.resize(_positionDataset->getNumPoints(), 0.0f);
+    _mappedScalars.assign(_positionDataset->getNumPoints(), 0.0f);
 
     std::vector<float> averagesForSelectedDimension;
     datasetTask.setProgress(0.1f);
@@ -259,6 +268,8 @@ void ProjectAveragesPlugin::mapAveragesToScalars()
 
     datasetTask.setProgressDescription("Mapping averages to selected points");
     for (std::size_t i = 0; i < averagesForSelectedDimension.size(); ++i) {
+        if (_labelsInAverages[i].isNull())
+            continue;
         const auto targetIndices = targetIndicesByCluster.constFind(_labelsInAverages[i]);
         if (targetIndices != targetIndicesByCluster.cend()) {
             for (const std::uint32_t pointIndex : *targetIndices.value()) {
